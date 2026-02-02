@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Storage Inspector</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <h1>🔍 Storage Inspector</h1>
+      <p class="subtitle">View & Manage Browser Storage</p>
+    </header>
+
+    <!-- Tab Navigation -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="cookies">
+        🍪 Cookies
+      </button>
+      <button class="tab-btn" data-tab="localStorage">
+        💾 Local Storage
+      </button>
+      <button class="tab-btn" data-tab="sessionStorage">
+        📦 Session Storage
+      </button>
+    </nav>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+      <!-- Cookies Tab -->
+      <div id="cookies" class="tab-pane active">
+        <div class="actions">
+          <button id="refreshCookies" class="btn btn-primary">🔄 Refresh</button>
+          <button id="clearAllCookies" class="btn btn-danger">🗑️ Clear All</button>
+        </div>
+        
+        <div class="search-box">
+          <input type="text" id="cookieSearch" placeholder="🔍 Search cookies (e.g., 'Bearer', 'token')..." />
+        </div>
+
+        <div id="cookiesContainer" class="storage-container">
+          <p class="loading">Loading cookies...</p>
+        </div>
+      </div>
+
+      <!-- Local Storage Tab -->
+      <div id="localStorage" class="tab-pane">
+        <div class="actions">
+          <button id="refreshLocalStorage" class="btn btn-primary">🔄 Refresh</button>
+          <button id="clearAllLocalStorage" class="btn btn-danger">🗑️ Clear All</button>
+        </div>
+
+        <div class="search-box">
+          <input type="text" id="localStorageSearch" placeholder="🔍 Search localStorage (e.g., 'Bearer', 'token')..." />
+        </div>
+
+        <div id="localStorageContainer" class="storage-container">
+          <p class="loading">Loading localStorage...</p>
+        </div>
+      </div>
+
+      <!-- Session Storage Tab -->
+      <div id="sessionStorage" class="tab-pane">
+        <div class="actions">
+          <button id="refreshSessionStorage" class="btn btn-primary">🔄 Refresh</button>
+          <button id="clearAllSessionStorage" class="btn btn-danger">🗑️ Clear All</button>
+        </div>
+
+        <div class="search-box">
+          <input type="text" id="sessionStorageSearch" placeholder="🔍 Search sessionStorage (e.g., 'Bearer', 'token')..." />
+        </div>
+
+        <div id="sessionStorageContainer" class="storage-container">
+          <p class="loading">Loading sessionStorage...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>🔒 All data stays local • No tracking • Open Source</p>
+    </footer>
+  </div>
+
+  <!-- Edit Modal -->
+  <div id="editModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Edit Item</h2>
+        <button class="close-btn" id="closeModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="editKey">Key:</label>
+          <input type="text" id="editKey" readonly />
+        </div>
+        <div class="form-group">
+          <label for="editValue">Value:</label>
+          <textarea id="editValue" rows="6"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="saveEdit" class="btn btn-success">💾 Save</button>
+        <button id="cancelEdit" class="btn btn-secondary">❌ Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
