@@ -9,48 +9,12 @@ A powerful Chrome Extension for developers to view, edit, and manage browser sto
 - 📦 **sessionStorage Viewer**: Full CRUD operations on sessionStorage
 - 🔑 **Token Detection**: Automatically highlights Bearer tokens and auth-related storage
 - 🔍 **Search Functionality**: Quickly find specific keys or values
+- 🎯 **Inspect Element**: Hover over page elements to see their box model (margin, border, padding, content)
 - 🎨 **Modern UI**: Clean, gradient-based design with smooth animations
 - 🔒 **Privacy First**: No external APIs, no tracking, all data stays local
 - ⚡ **Manifest V3**: Built with the latest Chrome Extension standards
 
-## 📁 Folder Structure
 
-```
-Storage_inspector/
-├── manifest.json          # Extension configuration (Manifest V3)
-├── popup.html            # Main UI layout
-├── popup.js              # UI logic and storage operations
-├── contentScript.js      # Injected script for localStorage/sessionStorage access
-├── background.js         # Service worker for background tasks
-├── styles.css            # Modern, gradient-based styling
-├── icons/                # Extension icons (you need to add these)
-│   ├── icon16.png
-│   ├── icon48.png
-│   └── icon128.png
-└── README.md             # This file
-```
-
-## 🚀 Installation
-
-### For Development
-
-1. **Clone or download** this repository
-2. **Add icons**: Create a `icons` folder and add icon images (16x16, 48x48, 128x128 pixels)
-3. Open Chrome and navigate to `chrome://extensions/`
-4. Enable **Developer mode** (toggle in top right)
-5. Click **Load unpacked**
-6. Select the `Storage_inspector` folder
-7. The extension is now installed! 🎉
-
-### For Chrome Web Store Publishing
-
-1. Ensure all icons are added
-2. Test thoroughly on multiple websites
-3. Create a ZIP file of the entire folder
-4. Go to [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole)
-5. Upload the ZIP file
-6. Fill in store listing details
-7. Submit for review
 
 ## 🎯 Usage
 
@@ -71,6 +35,21 @@ The extension automatically detects and highlights items that contain:
 
 These items get a special 🔑 TOKEN badge and green highlight.
 
+### Inspect Element
+
+1. Click the **🔍 Inspect** tab (icon-only tab on the right)
+2. Click **"Start Inspecting"** button
+3. Hover over any element on the webpage
+4. See the **box model visualization** with:
+   - **Margin** (orange) - Outer spacing
+   - **Border** (yellow) - Element border
+   - **Padding** (green) - Inner spacing
+   - **Content** (blue) - Actual content area
+5. View exact pixel values for each side (top, right, bottom, left)
+6. See element details (tag name, class, ID)
+7. Click **"Stop Inspecting"** when done
+
+
 ## 🔐 Permissions Explained
 
 - **activeTab**: Access the currently active tab's URL
@@ -87,16 +66,7 @@ These items get a special 🔑 TOKEN badge and green highlight.
 - **Security**: No external requests, no data collection, CSP compliant
 - **Browser Support**: Chrome, Edge, and other Chromium-based browsers
 
-## 📝 Development Notes
 
-### File Responsibilities
-
-- **manifest.json**: Defines extension metadata, permissions, and entry points
-- **popup.html**: Provides the UI structure with tabs and modals
-- **popup.js**: Handles all user interactions and storage operations
-- **contentScript.js**: Runs in page context to access localStorage/sessionStorage
-- **background.js**: Service worker for lifecycle events and context menus
-- **styles.css**: Modern styling with gradients, animations, and responsive design
 
 ### Adding New Features
 
@@ -105,21 +75,6 @@ These items get a special 🔑 TOKEN badge and green highlight.
 3. Implement logic in `popup.js`
 4. Update styles in `styles.css`
 5. Test on multiple websites
-
-## 🐛 Troubleshooting
-
-**Extension doesn't show storage:**
-- Make sure you're on a website (not chrome:// pages)
-- Check if the site has any storage items
-- Try refreshing the extension
-
-**Can't edit cookies:**
-- Some cookies are HttpOnly and can't be modified via JavaScript
-- Secure cookies require HTTPS
-
-**Content script errors:**
-- Some sites have strict CSP that may block content scripts
-- Try reloading the page
 
 ## 📄 License
 

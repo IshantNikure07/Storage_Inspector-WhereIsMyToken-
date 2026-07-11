@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Storage Inspector</title>
   <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
   <div class="container">
     <!-- Header -->
@@ -16,6 +18,9 @@
 
     <!-- Tab Navigation -->
     <nav class="tabs">
+      <button class="tab-btn tab-btn-icon-only" data-tab="inspect" title="Inspect Element">
+        🔍
+      </button>
       <button class="tab-btn active" data-tab="cookies">
         🍪 Cookies
       </button>
@@ -35,7 +40,7 @@
           <button id="refreshCookies" class="btn btn-primary">🔄 Refresh</button>
           <button id="clearAllCookies" class="btn btn-danger">🗑️ Clear All</button>
         </div>
-        
+
         <div class="search-box">
           <input type="text" id="cookieSearch" placeholder="🔍 Search cookies (e.g., 'Bearer', 'token')..." />
         </div>
@@ -53,7 +58,8 @@
         </div>
 
         <div class="search-box">
-          <input type="text" id="localStorageSearch" placeholder="🔍 Search localStorage (e.g., 'Bearer', 'token')..." />
+          <input type="text" id="localStorageSearch"
+            placeholder="🔍 Search localStorage (e.g., 'Bearer', 'token')..." />
         </div>
 
         <div id="localStorageContainer" class="storage-container">
@@ -69,11 +75,64 @@
         </div>
 
         <div class="search-box">
-          <input type="text" id="sessionStorageSearch" placeholder="🔍 Search sessionStorage (e.g., 'Bearer', 'token')..." />
+          <input type="text" id="sessionStorageSearch"
+            placeholder="🔍 Search sessionStorage (e.g., 'Bearer', 'token')..." />
         </div>
 
         <div id="sessionStorageContainer" class="storage-container">
           <p class="loading">Loading sessionStorage...</p>
+        </div>
+      </div>
+
+      <!-- Inspect Element Tab -->
+      <div id="inspect" class="tab-pane">
+        <div class="inspect-info">
+          <p class="info-text">
+            <strong>🎯 Inspection Mode Active!</strong><br>
+            Hover over elements on the page to see their box model (margin, border, padding, content).<br>
+            Click anywhere on the page to stop inspecting.
+          </p>
+        </div>
+
+        <div id="boxModelDisplay" class="box-model-container" style="display: none;">
+          <h3>Box Model</h3>
+          <div class="box-model">
+            <div class="box-margin">
+              <span class="box-label">margin</span>
+              <div class="box-values margin-values">
+                <span class="top" id="margin-top">0</span>
+                <span class="right" id="margin-right">0</span>
+                <span class="bottom" id="margin-bottom">0</span>
+                <span class="left" id="margin-left">0</span>
+              </div>
+              <div class="box-border">
+                <span class="box-label">border</span>
+                <div class="box-values border-values">
+                  <span class="top" id="border-top">0</span>
+                  <span class="right" id="border-right">0</span>
+                  <span class="bottom" id="border-bottom">0</span>
+                  <span class="left" id="border-left">0</span>
+                </div>
+                <div class="box-padding">
+                  <span class="box-label">padding</span>
+                  <div class="box-values padding-values">
+                    <span class="top" id="padding-top">0</span>
+                    <span class="right" id="padding-right">0</span>
+                    <span class="bottom" id="padding-bottom">0</span>
+                    <span class="left" id="padding-left">0</span>
+                  </div>
+                  <div class="box-content">
+                    <span id="content-size">0 × 0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="element-info">
+            <p><strong>Element:</strong> <span id="element-tag">-</span></p>
+            <p><strong>Class:</strong> <span id="element-class">-</span></p>
+            <p><strong>ID:</strong> <span id="element-id">-</span></p>
+          </div>
         </div>
       </div>
     </div>
@@ -110,4 +169,5 @@
 
   <script src="popup.js"></script>
 </body>
+
 </html>

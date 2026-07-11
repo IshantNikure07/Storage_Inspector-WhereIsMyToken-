@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Storage Inspector Test Page</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 36px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .card {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 30px;
+            margin: 20px 0;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            border-color: #667eea;
+        }
+
+        .box-example {
+            background: #fff3cd;
+            border: 5px solid #ffc107;
+            padding: 40px;
+            margin: 30px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #856404;
+        }
+
+        .nested-box {
+            background: #d1ecf1;
+            border: 3px dashed #0c5460;
+            padding: 25px;
+            margin: 15px;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 10px 5px;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .info {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .grid-item {
+            background: white;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        code {
+            background: #f8f9fa;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: #e83e8c;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🔍 Storage Inspector Test Page</h1>
+
+        <div class="info">
+            <strong>📌 Instructions:</strong>
+            <ol style="margin-top: 10px; margin-left: 20px;">
+                <li>Open the Storage Inspector extension</li>
+                <li>Click the <strong>🔍 Inspect</strong> tab</li>
+                <li>Click "Start Inspecting"</li>
+                <li>Hover over different elements on this page to see their box model!</li>
+            </ol>
+        </div>
+
+        <div class="section">
+            <h2>Storage Data</h2>
+            <button onclick="setTestData()">🔧 Set Test Storage Data</button>
+            <button onclick="clearTestData()">🗑️ Clear Test Data</button>
+            <p style="margin-top: 15px; color: #666;">
+                Click "Set Test Storage Data" to populate cookies, localStorage, and sessionStorage with sample data
+                including Bearer tokens.
+            </p>
+        </div>
+
+        <div class="section">
+            <h2>Box Model Examples</h2>
+            <p style="margin-bottom: 20px; color: #666;">
+                Hover over these elements with the inspector to see different padding, margin, and border values:
+            </p>
+
+            <div class="card">
+                <h3>Card with Padding</h3>
+                <p>This card has <code>padding: 30px</code> and <code>border: 2px solid</code></p>
+            </div>
+
+            <div class="box-example">
+                Box with Large Padding & Border
+                <div class="nested-box">
+                    Nested Box with Margin
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="grid-item">
+                    <h4>Grid Item 1</h4>
+                    <p>Padding: 20px</p>
+                </div>
+                <div class="grid-item">
+                    <h4>Grid Item 2</h4>
+                    <p>Padding: 20px</p>
+                </div>
+                <div class="grid-item">
+                    <h4>Grid Item 3</h4>
+                    <p>Padding: 20px</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Interactive Elements</h2>
+            <button>Button 1</button>
+            <button>Button 2</button>
+            <button>Button 3</button>
+        </div>
+    </div>
+
+    <script>
+        function setTestData() {
+            // Set cookies
+            document.cookie = "sessionToken=Bearer_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9; path=/";
+            document.cookie = "userId=12345; path=/";
+            document.cookie = "theme=dark; path=/";
+
+            // Set localStorage
+            localStorage.setItem('authToken', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0');
+            localStorage.setItem('username', 'testuser');
+            localStorage.setItem('preferences', JSON.stringify({ theme: 'dark', language: 'en' }));
+
+            // Set sessionStorage
+            sessionStorage.setItem('tempToken', 'Bearer temp_token_12345');
+            sessionStorage.setItem('sessionId', 'sess_abc123xyz');
+            sessionStorage.setItem('cartItems', JSON.stringify([{ id: 1, name: 'Product A' }]));
+
+            alert('✅ Test data has been set! Open the Storage Inspector to view it.');
+        }
+
+        function clearTestData() {
+            // Clear cookies
+            document.cookie.split(";").forEach(function (c) {
+                document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+            });
+
+            // Clear storage
+            localStorage.clear();
+            sessionStorage.clear();
+
+            alert('🗑️ All test data has been cleared!');
+        }
+
+        // Set some initial data on page load
+        if (!localStorage.getItem('authToken')) {
+            setTestData();
+        }
+    </script>
+</body>
+
+</html>
