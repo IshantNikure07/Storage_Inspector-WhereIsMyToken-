@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Storage Inspector – Where Is My Token?",
+  "name": "WebInspector – Cookie, Storage & Element Viewer",
   "version": "1.0.0",
-  "description": "A developer tool to view, edit, and manage cookies, localStorage, sessionStorage, and Bearer tokens on the active tab.",
+  "description": "A developer tool to view, edit, and manage cookies, localStorage, sessionStorage, inspect elements and Bearer tokens on the active tab.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -15,7 +15,7 @@
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     },
-    "default_title": "Storage Inspector"
+    "default_title": "WebInspector"
   },
   "permissions": [
     "activeTab",

@@ -637,6 +637,8 @@ async function startInspecting() {
     isInspecting = true;
 
     // Listen for messages from content script
+    // Remove first to prevent duplicate listeners if startInspecting is called multiple times
+    chrome.runtime.onMessage.removeListener(handleInspectMessage);
     chrome.runtime.onMessage.addListener(handleInspectMessage);
   } catch (error) {
     console.error('Error starting inspect mode:', error);
