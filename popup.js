@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initializeButtons();
   initializeModal();
   initializeSearch();
+  initImagePreview();
 
   // Load initial data
   loadCookies();
@@ -32,53 +33,64 @@ document.addEventListener('DOMContentLoaded', () => {
 // Tab Management
 // ===========================
 function initializeTabs() {
-  const tabButtons = document.querySelectorAll('.tab-btn');
+  // Only attach listeners to buttons that actually have a data-tab attribute
+  const tabButtons = document.querySelectorAll('.tab-btn[data-tab]');
 
   tabButtons.forEach(btn => {
     btn.addEventListener('click', () => {
       const tabName = btn.getAttribute('data-tab');
-      switchTab(tabName);
+      if (tabName) switchTab(tabName);
     });
   });
 }
 
 function switchTab(tabName) {
-  // Update buttons
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.classList.remove('active');
-  });
-  document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+  // Guard: never process a null/undefined tab name
+  if (!tabName) return;
 
-  // Update content
-  document.querySelectorAll('.tab-pane').forEach(pane => {
-    pane.classList.remove('active');
-  });
-  document.getElementById(tabName).classList.add('active');
+  try {
+    // ── Image tool: inject into page then close popup (no tab pane needed) ──
+    if (tabName === 'imagePreview') {
+      startImageInspecting();
+      window.close();
+      return;
+    }
 
-  currentTab = tabName;
+    // ── Inspect tool: same pattern ──
+    if (tabName === 'inspect') {
+      startInspecting();
+      window.close();
+      return;
+    }
 
-  // Load data for the selected tab
-  if (tabName === 'cookies') {
-    // Stop inspection if switching away from inspect tab
-    if (isInspecting) {
-      stopInspecting();
+    // Update active button highlight
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.remove('active');
+    });
+    const activeBtn = document.querySelector(`[data-tab="${tabName}"]`);
+    if (activeBtn) activeBtn.classList.add('active');
+
+    // Update visible tab pane
+    document.querySelectorAll('.tab-pane').forEach(pane => {
+      pane.classList.remove('active');
+    });
+    const paneEl = document.getElementById(tabName);
+    if (paneEl) paneEl.classList.add('active');
+
+    currentTab = tabName;
+
+    if (tabName === 'cookies') {
+      if (isInspecting) stopInspecting();
+      loadCookies();
+    } else if (tabName === 'localStorage') {
+      if (isInspecting) stopInspecting();
+      loadLocalStorage();
+    } else if (tabName === 'sessionStorage') {
+      if (isInspecting) stopInspecting();
+      loadSessionStorage();
     }
-    loadCookies();
-  } else if (tabName === 'localStorage') {
-    if (isInspecting) {
-      stopInspecting();
-    }
-    loadLocalStorage();
-  } else if (tabName === 'sessionStorage') {
-    if (isInspecting) {
-      stopInspecting();
-    }
-    loadSessionStorage();
-  } else if (tabName === 'inspect') {
-    // Auto-start inspection when inspect tab is clicked
-    startInspecting();
-    // Close the popup so user can see the page
-    window.close();
+  } catch (err) {
+    console.error('[Storage Inspector] switchTab error for tab:', tabName, err);
   }
 }
 
@@ -165,6 +177,10 @@ function displayCookies(cookies) {
     const isBearer = cookie.name.toLowerCase().includes('token') ||
       cookie.name.toLowerCase().includes('bearer') ||
       cookie.value.toLowerCase().startsWith('bearer');
+    const isImg = isImageValue(cookie.value);
+    const imgAttr = isImg
+      ? `data-img-src="${encodeURIComponent(cookie.value)}" data-img-source="Cookie: ${escapeHtml(cookie.name)}"`
+      : '';
 
     return `
       <div class="storage-item ${isBearer ? 'bearer-token' : ''}" data-type="cookie" data-index="${index}">
@@ -172,13 +188,15 @@ function displayCookies(cookies) {
           <span class="item-key">
             ${escapeHtml(cookie.name)}
             ${isBearer ? '<span class="bearer-badge">🔑 TOKEN</span>' : ''}
+            ${isImg ? '<span class="img-badge">🖼️ IMAGE</span>' : ''}
           </span>
           <div class="item-actions">
             <button class="btn btn-warning btn-small btn-edit" data-type="cookie" data-index="${index}">✏️ Edit</button>
             <button class="btn btn-danger btn-small btn-delete" data-type="cookie" data-index="${index}">🗑️</button>
           </div>
         </div>
-        <div class="item-value">${escapeHtml(cookie.value)}</div>
+        <div class="item-value${isImg ? ' has-image' : ''}" ${imgAttr}
+          title="${isImg ? 'Click to preview image' : ''}">${escapeHtml(cookie.value)}</div>
         <div class="item-meta">
           <span class="meta-item">📍 Domain: ${escapeHtml(cookie.domain)}</span>
           <span class="meta-item">📁 Path: ${escapeHtml(cookie.path)}</span>
@@ -191,6 +209,7 @@ function displayCookies(cookies) {
 
   // Add event listeners for edit and delete buttons
   attachButtonListeners();
+  attachImageHoverListeners();
 }
 
 async function deleteCookie(name, domain, path) {
@@ -281,6 +300,10 @@ function displayLocalStorage(items) {
     const isBearer = item.key.toLowerCase().includes('token') ||
       item.key.toLowerCase().includes('bearer') ||
       (item.value && item.value.toLowerCase().includes('bearer'));
+    const isImg = isImageValue(item.value);
+    const imgAttr = isImg
+      ? `data-img-src="${encodeURIComponent(item.value)}" data-img-source="Local Storage: ${escapeHtml(item.key)}"`
+      : '';
 
     return `
       <div class="storage-item ${isBearer ? 'bearer-token' : ''}" data-type="localStorage" data-index="${index}">
@@ -288,18 +311,21 @@ function displayLocalStorage(items) {
           <span class="item-key">
             ${escapeHtml(item.key)}
             ${isBearer ? '<span class="bearer-badge">🔑 TOKEN</span>' : ''}
+            ${isImg ? '<span class="img-badge">🖼️ IMAGE</span>' : ''}
           </span>
           <div class="item-actions">
             <button class="btn btn-warning btn-small btn-edit" data-type="localStorage" data-index="${index}">✏️ Edit</button>
             <button class="btn btn-danger btn-small btn-delete" data-type="localStorage" data-index="${index}">🗑️</button>
           </div>
         </div>
-        <div class="item-value">${escapeHtml(item.value)}</div>
+        <div class="item-value${isImg ? ' has-image' : ''}" ${imgAttr}
+          title="${isImg ? 'Click to preview image' : ''}">${escapeHtml(item.value)}</div>
       </div>
     `;
   }).join('');
 
   attachButtonListeners();
+  attachImageHoverListeners();
 }
 
 async function deleteLocalStorage(key) {
@@ -394,6 +420,10 @@ function displaySessionStorage(items) {
     const isBearer = item.key.toLowerCase().includes('token') ||
       item.key.toLowerCase().includes('bearer') ||
       (item.value && item.value.toLowerCase().includes('bearer'));
+    const isImg = isImageValue(item.value);
+    const imgAttr = isImg
+      ? `data-img-src="${encodeURIComponent(item.value)}" data-img-source="Session Storage: ${escapeHtml(item.key)}"`
+      : '';
 
     return `
       <div class="storage-item ${isBearer ? 'bearer-token' : ''}" data-type="sessionStorage" data-index="${index}">
@@ -401,18 +431,21 @@ function displaySessionStorage(items) {
           <span class="item-key">
             ${escapeHtml(item.key)}
             ${isBearer ? '<span class="bearer-badge">🔑 TOKEN</span>' : ''}
+            ${isImg ? '<span class="img-badge">🖼️ IMAGE</span>' : ''}
           </span>
           <div class="item-actions">
             <button class="btn btn-warning btn-small btn-edit" data-type="sessionStorage" data-index="${index}">✏️ Edit</button>
             <button class="btn btn-danger btn-small btn-delete" data-type="sessionStorage" data-index="${index}">🗑️</button>
           </div>
         </div>
-        <div class="item-value">${escapeHtml(item.value)}</div>
+        <div class="item-value${isImg ? ' has-image' : ''}" ${imgAttr}
+          title="${isImg ? 'Click to preview image' : ''}">${escapeHtml(item.value)}</div>
       </div>
     `;
   }).join('');
 
   attachButtonListeners();
+  attachImageHoverListeners();
 }
 
 async function deleteSessionStorage(key) {
@@ -609,7 +642,7 @@ async function startInspecting() {
   try {
     // Check if chrome.tabs is available
     if (!chrome || !chrome.tabs) {
-      console.error('Chrome tabs API not available');
+      console.warn('Chrome tabs API not available');
       alert('Error: Extension APIs not available. Please reload the extension.');
       return;
     }
@@ -621,6 +654,13 @@ async function startInspecting() {
     }
 
     const tab = tabs[0];
+    const url = tab.url || '';
+
+    // Guard against browser-restricted pages where script injection is prohibited
+    if (url.startsWith('chrome://') || url.startsWith('chrome-extension://') || url.startsWith('about:') || url.startsWith('edge://') || url.startsWith('https://chromewebstore.google.com/')) {
+      alert('Inspection is not allowed on this browser system page.');
+      return;
+    }
 
     // Inject inspect mode into the page
     await chrome.scripting.executeScript({
@@ -641,7 +681,7 @@ async function startInspecting() {
     chrome.runtime.onMessage.removeListener(handleInspectMessage);
     chrome.runtime.onMessage.addListener(handleInspectMessage);
   } catch (error) {
-    console.error('Error starting inspect mode:', error);
+    console.warn('Error starting inspect mode:', error);
     alert('Error starting inspect mode: ' + error.message);
   }
 }
@@ -1097,3 +1137,481 @@ function disableInspectMode() {
   }
 }
 
+// ===========================
+// Image Inspect Tool
+// (works exactly like Inspect — closes popup, runs on the page)
+// ===========================
+let isImageInspecting = false;
+
+async function startImageInspecting() {
+  if (isImageInspecting) return;
+  try {
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tabs || tabs.length === 0) return;
+
+    const tab = tabs[0];
+    const url = tab.url || '';
+
+    // Guard against browser-restricted pages where script injection is prohibited
+    if (url.startsWith('chrome://') || url.startsWith('chrome-extension://') || url.startsWith('about:') || url.startsWith('edge://') || url.startsWith('https://chromewebstore.google.com/')) {
+      alert('Image preview is not allowed on this browser system page.');
+      return;
+    }
+
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: enableImageInspectMode
+    });
+    isImageInspecting = true;
+    chrome.runtime.onMessage.removeListener(handleImageInspectMessage);
+    chrome.runtime.onMessage.addListener(handleImageInspectMessage);
+  } catch (err) {
+    console.warn('Error starting image inspect mode:', err);
+  }
+}
+
+async function stopImageInspecting() {
+  if (!isImageInspecting) return;
+  isImageInspecting = false;
+  chrome.runtime.onMessage.removeListener(handleImageInspectMessage);
+  try {
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tabs && tabs.length > 0) {
+      await chrome.scripting.executeScript({
+        target: { tabId: tabs[0].id },
+        func: disableImageInspectMode
+      });
+    }
+  } catch (e) {}
+}
+
+function handleImageInspectMessage(message) {
+  if (message.action === 'stopImageInspection') {
+    stopImageInspecting();
+  }
+}
+
+// ─── Injected into the page: enables image hover overlay ───────────────────
+function enableImageInspectMode() {
+  if (window.__imageInspectModeEnabled) return;
+  window.__imageInspectModeEnabled = true;
+
+  // ── Floating info panel ──────────────────────────────────────────────────
+  const panel = document.createElement('div');
+  panel.id = '__img-inspect-panel';
+  panel.style.cssText = [
+    'position:fixed',
+    'z-index:2147483647',
+    'background:rgba(10,10,20,0.94)',
+    'border:1.5px solid rgba(99,102,241,0.7)',
+    'border-radius:14px',
+    'padding:14px 16px',
+    'max-width:330px',
+    'min-width:220px',
+    'box-shadow:0 12px 40px rgba(0,0,0,0.6),0 0 0 1px rgba(99,102,241,0.15)',
+    'display:none',
+    'pointer-events:none',
+    'font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif',
+    'backdrop-filter:blur(12px)',
+    '-webkit-backdrop-filter:blur(12px)'
+  ].join(';');
+  document.body.appendChild(panel);
+
+  // ── Blue highlight ring around hovered image ─────────────────────────────
+  const ring = document.createElement('div');
+  ring.id = '__img-inspect-ring';
+  ring.style.cssText = [
+    'position:fixed',
+    'z-index:2147483646',
+    'border:2.5px solid rgba(99,102,241,0.95)',
+    'border-radius:4px',
+    'pointer-events:none',
+    'display:none',
+    'box-shadow:0 0 0 3px rgba(99,102,241,0.25)'
+  ].join(';');
+  document.body.appendChild(ring);
+
+  let currentImg = null;
+
+  function fmtBytes(b) {
+    if (!b || isNaN(b)) return '—';
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+    return (b / 1048576).toFixed(2) + ' MB';
+  }
+
+  function position(x, y) {
+    const pw = panel.offsetWidth || 330;
+    const ph = panel.offsetHeight || 180;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const gap = 18;
+    let left = x + gap;
+    let top  = y + gap;
+    if (left + pw > vw - 8) left = x - pw - gap;
+    if (top  + ph > vh - 8) top  = y - ph - gap;
+    if (left < 8) left = 8;
+    if (top  < 8) top  = 8;
+    panel.style.left = left + 'px';
+    panel.style.top  = top  + 'px';
+  }
+
+  function showPanel(img, x, y) {
+    const rect = img.getBoundingClientRect();
+    const natW = img.naturalWidth;
+    const natH = img.naturalHeight;
+    const dispW = Math.round(rect.width);
+    const dispH = Math.round(rect.height);
+    const src = img.src || img.currentSrc || '';
+    const srcShort = src.length > 55 ? src.slice(0, 52) + '\u2026' : src;
+    const altText = img.alt ? img.alt : '<em style="color:#64748b">none</em>';
+    const isB64 = src.startsWith('data:image');
+    const mimeMatch = src.match(/^data:(image\/[\w+.-]+)/) || src.match(/\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)/i);
+    const fileType = isB64
+      ? (mimeMatch ? mimeMatch[1].replace('image/', '').toUpperCase() : 'Unknown')
+      : (mimeMatch ? mimeMatch[1].toUpperCase().replace('JPE','JPEG').replace('JPG','JPEG') : '—');
+    const b64Size = isB64 ? fmtBytes(Math.floor((src.length - src.indexOf(',') - 1) * 0.75)) : null;
+
+    panel.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08)">
+        <img src="${src}" alt="" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);padding:3px;flex-shrink:0" />
+        <div style="overflow:hidden;flex:1">
+          <div style="color:#a5b4fc;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px">\uD83D\uDDBC\uFE0F Image Inspector</div>
+          <div style="color:#cbd5e1;font-size:10.5px;font-weight:500;word-break:break-all;line-height:1.4">${srcShort}</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+        <div style="background:rgba(255,255,255,0.05);border-radius:8px;padding:8px 10px">
+          <div style="color:#64748b;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">\uD83D\uDCCF Natural</div>
+          <div style="color:#f1f5f9;font-size:12px;font-weight:600">${natW > 0 ? natW + ' \xD7 ' + natH : '\u2014'} px</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.05);border-radius:8px;padding:8px 10px">
+          <div style="color:#64748b;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">\uD83D\uDCCF Displayed</div>
+          <div style="color:#f1f5f9;font-size:12px;font-weight:600">${dispW} \xD7 ${dispH} px</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.05);border-radius:8px;padding:8px 10px">
+          <div style="color:#64748b;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">\uD83D\uDDC2\uFE0F Type</div>
+          <div style="color:#f1f5f9;font-size:12px;font-weight:600">${fileType}</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.05);border-radius:8px;padding:8px 10px" id="__img-size-cell">
+          <div style="color:#64748b;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">\uD83D\uDCE6 Size</div>
+          <div style="color:#f1f5f9;font-size:12px;font-weight:600" id="__img-size-val">${b64Size || '\u2026'}</div>
+        </div>
+      </div>
+      <div style="background:rgba(255,255,255,0.05);border-radius:8px;padding:8px 10px;margin-top:7px">
+        <div style="color:#64748b;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">\uD83D\uDCAC Alt</div>
+        <div style="color:#f1f5f9;font-size:11px;font-weight:500">${altText}</div>
+      </div>
+      <div style="margin-top:9px;font-size:9.5px;color:#475569;text-align:center">Click anywhere to disable image tool</div>
+    `;
+
+    // Try to get file size for URL images
+    if (!isB64 && src) {
+      fetch(src, { method: 'HEAD', cache: 'force-cache' })
+        .then(r => {
+          const cl = r.headers.get('content-length');
+          const el = document.getElementById('__img-size-val');
+          if (cl && el) el.textContent = fmtBytes(parseInt(cl));
+        })
+        .catch(() => {
+          const el = document.getElementById('__img-size-val');
+          if (el) el.textContent = '—';
+        });
+    }
+
+    // Highlight ring
+    ring.style.left   = rect.left + 'px';
+    ring.style.top    = rect.top  + 'px';
+    ring.style.width  = rect.width  + 'px';
+    ring.style.height = rect.height + 'px';
+    ring.style.display = 'block';
+    panel.style.display = 'block';
+    position(x, y);
+  }
+
+  function hidePanel() {
+    panel.style.display = 'none';
+    ring.style.display  = 'none';
+    currentImg = null;
+  }
+
+  window.__imageInspectMove = function(e) {
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const img = el && (el.tagName === 'IMG' ? el : el.closest('img'));
+    if (img && img !== currentImg) {
+      currentImg = img;
+      showPanel(img, e.clientX, e.clientY);
+    } else if (img === currentImg && img) {
+      position(e.clientX, e.clientY);
+    } else if (!img) {
+      hidePanel();
+    }
+  };
+
+  window.__imageInspectClick = function(e) {
+    // NOTE: disableImageInspectMode() is NOT in page scope — do inline cleanup.
+    // Also: do NOT preventDefault so normal page interactions still work after disabling.
+    window.__imageInspectModeEnabled = false;
+
+    const panel = document.getElementById('__img-inspect-panel');
+    if (panel) panel.remove();
+    const ring = document.getElementById('__img-inspect-ring');
+    if (ring) ring.remove();
+
+    if (window.__imageInspectMove) {
+      document.removeEventListener('mousemove', window.__imageInspectMove);
+      window.__imageInspectMove = null;
+    }
+
+    // Remove self
+    document.removeEventListener('click', window.__imageInspectClick, true);
+    window.__imageInspectClick = null;
+
+    // Notify background/popup that image inspection stopped
+    chrome.runtime.sendMessage({ action: 'stopImageInspection' });
+  };
+
+  document.addEventListener('mousemove', window.__imageInspectMove);
+  document.addEventListener('click',     window.__imageInspectClick, true);
+}
+
+// ─── Injected into the page: disables image hover overlay ──────────────────
+function disableImageInspectMode() {
+  if (!window.__imageInspectModeEnabled) return;
+  window.__imageInspectModeEnabled = false;
+  const panel = document.getElementById('__img-inspect-panel');
+  if (panel) panel.remove();
+  const ring = document.getElementById('__img-inspect-ring');
+  if (ring) ring.remove();
+  if (window.__imageInspectMove) {
+    document.removeEventListener('mousemove', window.__imageInspectMove);
+    window.__imageInspectMove = null;
+  }
+  if (window.__imageInspectClick) {
+    document.removeEventListener('click', window.__imageInspectClick, true);
+    window.__imageInspectClick = null;
+  }
+}
+
+// ===========================
+// Image Preview Feature
+// (for storage value previews inside the popup)
+// ===========================
+
+/**
+ * Detects whether a value string looks like an image.
+ * Handles: base64 data URIs, plain base64 blobs, and URL-based images.
+ */
+function isImageValue(value) {
+  if (!value || typeof value !== 'string') return false;
+  const v = value.trim();
+
+  // data URI
+  if (/^data:image\//i.test(v)) return true;
+
+  // URL ending in a known image extension
+  if (/\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)(\?.*)?$/i.test(v)) return true;
+
+  // HTTP URL with image extension anywhere in path
+  if (/^https?:\/\/.+\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)/i.test(v)) return true;
+
+  // Plain base64 blob — check for well-known image magic byte prefixes
+  if (/^[A-Za-z0-9+/]{100,}={0,2}$/.test(v)) {
+    const imgBase64Prefixes = [
+      '/9j/',         // JPEG
+      'iVBORw0KGgo',  // PNG
+      'R0lGOD',       // GIF
+      'UklGR',        // WEBP
+      'PHN2Zy',       // SVG
+      'Qk0',          // BMP
+    ];
+    return imgBase64Prefixes.some(p => v.startsWith(p));
+  }
+
+  return false;
+}
+
+/**
+ * Returns a user-friendly image type label.
+ */
+function detectImageType(value) {
+  const v = value.trim();
+
+  if (/^data:image\/(\w+)/i.test(v)) {
+    return RegExp.$1.toUpperCase();
+  }
+
+  if (v.startsWith('/9j/')) return 'JPEG';
+  if (v.startsWith('iVBORw0KGgo')) return 'PNG';
+  if (v.startsWith('R0lGOD')) return 'GIF';
+  if (v.startsWith('UklGR')) return 'WEBP';
+  if (v.startsWith('PHN2Zy')) return 'SVG';
+
+  const ext = v.match(/\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)(\?.*)?$/i);
+  if (ext) {
+    return ext[1].toUpperCase()
+      .replace('JPE', 'JPEG')
+      .replace('JPG', 'JPEG');
+  }
+
+  return 'Unknown';
+}
+
+/**
+ * Returns the MIME type string for a value.
+ */
+function getMimeType(value) {
+  const v = value.trim();
+
+  if (/^data:(image\/[\w+.-]+)/i.test(v)) {
+    return RegExp.$1.toLowerCase();
+  }
+
+  const typeMap = {
+    'PNG': 'image/png',
+    'JPEG': 'image/jpeg',
+    'GIF': 'image/gif',
+    'WEBP': 'image/webp',
+    'SVG': 'image/svg+xml',
+    'BMP': 'image/bmp',
+    'ICO': 'image/x-icon',
+    'AVIF': 'image/avif',
+  };
+
+  const t = detectImageType(value);
+  return typeMap[t] || 'image/*';
+}
+
+/**
+ * Converts a byte count to a human-readable size string.
+ */
+function getFileSizeLabel(bytes) {
+  if (bytes === null || bytes === undefined || isNaN(bytes)) return '—';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+/**
+ * Estimates byte size from a raw base64 string (no data-URI prefix).
+ */
+function base64ByteSize(b64) {
+  const padding = (b64.match(/={1,2}$/) || [''])[0].length;
+  return Math.floor((b64.length * 3) / 4) - padding;
+}
+
+/**
+ * Converts a plain base64 string to a data URI using detected MIME type.
+ */
+function toDataUri(value) {
+  const v = value.trim();
+  if (/^data:image\//i.test(v)) return v;
+  const mime = getMimeType(v);
+  return `data:${mime};base64,${v}`;
+}
+
+/**
+ * Opens the image preview modal for a given value and source label.
+ */
+function showImagePreview(value, sourceLabel) {
+  const modal = document.getElementById('imagePreviewModal');
+  const img = document.getElementById('previewImage');
+  const loader = document.getElementById('previewLoader');
+  const errorEl = document.getElementById('previewError');
+
+  // Reset state
+  img.classList.remove('loaded');
+  img.src = '';
+  loader.style.display = 'flex';
+  errorEl.style.display = 'none';
+
+  // Reset metadata fields
+  document.getElementById('previewDimensions').textContent = '—';
+  document.getElementById('previewSize').textContent = '—';
+  document.getElementById('previewMime').textContent = '—';
+  document.getElementById('previewType').textContent = '—';
+  document.getElementById('previewSource').textContent = sourceLabel || '—';
+
+  modal.classList.add('active');
+
+  const imgType = detectImageType(value);
+  const mimeType = getMimeType(value);
+  document.getElementById('previewType').textContent = imgType;
+  document.getElementById('previewMime').textContent = mimeType;
+
+  // Estimate size from base64 if available
+  const v = value.trim();
+  const isDataUri = /^data:image\/.+;base64,/.test(v);
+  const isRawBase64 = !isDataUri && /^[A-Za-z0-9+/]{100,}={0,2}$/.test(v);
+
+  if (isDataUri) {
+    const b64Part = v.split(',')[1] || '';
+    document.getElementById('previewSize').textContent = getFileSizeLabel(base64ByteSize(b64Part));
+  } else if (isRawBase64) {
+    document.getElementById('previewSize').textContent = getFileSizeLabel(base64ByteSize(v));
+  }
+
+  // Resolve image src
+  const isUrl = /^https?:\/\//i.test(v);
+  const src = (isDataUri || isUrl) ? v : toDataUri(v);
+
+  img.onload = function () {
+    loader.style.display = 'none';
+    errorEl.style.display = 'none';
+    img.classList.add('loaded');
+    document.getElementById('previewDimensions').textContent =
+      `${img.naturalWidth} × ${img.naturalHeight} px`;
+  };
+
+  img.onerror = function () {
+    loader.style.display = 'none';
+    errorEl.style.display = 'flex';
+    img.classList.remove('loaded');
+  };
+
+  img.src = src;
+}
+
+/**
+ * Closes the image preview modal and resets the image src.
+ */
+function closeImagePreview() {
+  const modal = document.getElementById('imagePreviewModal');
+  modal.classList.remove('active');
+  document.getElementById('previewImage').src = '';
+}
+
+/**
+ * Wires up all image preview modal event listeners.
+ * Called once on DOMContentLoaded.
+ */
+function initImagePreview() {
+  document.getElementById('closeImagePreview').addEventListener('click', closeImagePreview);
+
+  document.getElementById('imagePreviewModal').addEventListener('click', (e) => {
+    if (e.target.id === 'imagePreviewModal') closeImagePreview();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const modal = document.getElementById('imagePreviewModal');
+      if (modal.classList.contains('active')) closeImagePreview();
+    }
+  });
+}
+
+/**
+ * Attaches click-to-preview listeners on storage .item-value elements
+ * that contain image data. Clicking the value opens the in-popup modal.
+ */
+function attachImageHoverListeners() {
+  document.querySelectorAll('.item-value[data-img-src]').forEach(el => {
+    if (el._imgListenerAttached) return;
+    el._imgListenerAttached = true;
+    el.addEventListener('click', function () {
+      const raw = this.getAttribute('data-img-src');
+      const source = this.getAttribute('data-img-source');
+      if (raw) showImagePreview(decodeURIComponent(raw), source);
+    });
+  });
+}

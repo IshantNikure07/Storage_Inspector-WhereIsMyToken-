@@ -21,6 +21,9 @@
       <button class="tab-btn tab-btn-icon-only" data-tab="inspect" title="Inspect Element">
         🔍
       </button>
+      <button class="tab-btn tab-btn-icon-only" data-tab="imagePreview" title="Image Preview Scanner">
+        🖼️
+      </button>
       <button class="tab-btn active" data-tab="cookies">
         🍪 Cookies
       </button>
@@ -141,6 +144,53 @@
     <footer class="footer">
       <p>🔒 All data stays local • No tracking • Open Source</p>
     </footer>
+  </div>
+
+  <!-- Image Preview Modal -->
+  <div id="imagePreviewModal" class="modal img-preview-modal">
+    <div class="img-preview-content">
+      <div class="img-preview-header">
+        <div class="img-preview-title">
+          <span class="img-preview-icon">🖼️</span>
+          <h2>Image Preview</h2>
+        </div>
+        <button class="close-btn" id="closeImagePreview">&times;</button>
+      </div>
+      <div class="img-preview-body">
+        <div class="img-preview-frame">
+          <img id="previewImage" src="" alt="Preview" />
+          <div class="img-preview-loader" id="previewLoader">
+            <div class="loader-spinner"></div>
+            <span>Loading image…</span>
+          </div>
+          <div class="img-preview-error" id="previewError" style="display:none;">
+            <span>⚠️ Unable to load image</span>
+          </div>
+        </div>
+        <div class="img-meta-grid">
+          <div class="img-meta-item">
+            <span class="img-meta-label">📐 Dimensions</span>
+            <span class="img-meta-value" id="previewDimensions">—</span>
+          </div>
+          <div class="img-meta-item">
+            <span class="img-meta-label">📦 File Size</span>
+            <span class="img-meta-value" id="previewSize">—</span>
+          </div>
+          <div class="img-meta-item">
+            <span class="img-meta-label">🏷️ MIME Type</span>
+            <span class="img-meta-value" id="previewMime">—</span>
+          </div>
+          <div class="img-meta-item">
+            <span class="img-meta-label">🗂️ Image Type</span>
+            <span class="img-meta-value" id="previewType">—</span>
+          </div>
+          <div class="img-meta-item img-meta-full">
+            <span class="img-meta-label">📍 Source</span>
+            <span class="img-meta-value" id="previewSource">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Edit Modal -->
